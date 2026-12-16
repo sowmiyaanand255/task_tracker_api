@@ -132,3 +132,75 @@ def test_delete_task(client):
     )
 
     assert get_response.status_code == 404
+def test_create_task_with_invalid_status(client):
+    headers = register_and_login(client)
+
+    response = client.post("/tasks", json={
+        "title": "Invalid status task",
+        "status": "invalid",
+        "priority": "high"
+    }, headers=headers)
+
+    assert response.status_code == 400
+def test_create_task_with_invalid_priority(client):
+    headers = register_and_login(client)
+
+    response = client.post("/tasks", json={
+        "title": "Invalid priority task",
+        "status": "pending",
+        "priority": "urgent"
+    }, headers=headers)
+
+    assert response.status_code == 400
+def test_user_cannot_access_another_users_task(client):
+    # First user creates a task
+    user1_headers = register_and_login(client)
+
+    create_response = client.post("/tasks", json={
+        "title": "Private task",
+        "status": "pending",
+        "priority": "high"
+    }, headers=user1_headers)
+
+    task_id = create_response.get_json()["task_id"]
+
+    # Register and log in a second user
+    client.post("/auth/register", json={
+        "name": "Other User",
+        "email": "otheruser@example.com",
+        "password": "python123"
+    })
+
+    login_response = client.post("/auth/login", json={
+        "email": "otheruser@example.com",
+        "password": "python123"
+    })
+
+    user2_headers = {
+        "Authorization": f"Bearer {login_response.get_json()['access_token']}"
+    }
+
+    # Second user must not access, update, or delete the first user's task
+    get_response = client.get(
+        f"/tasks/{task_id}", headers=user2_headers
+    )
+    assert get_response.status_code == 404
+
+    update_response = client.patch(
+        f"/tasks/{task_id}",
+        json={"title": "Hacked task"},
+        headers=user2_headers
+    )
+    assert update_response.status_code == 404
+
+    delete_response = client.delete(
+        f"/tasks/{task_id}", headers=user2_headers
+    )
+    assert delete_response.status_code == 404
+
+    # Original task should still belong to the first user
+    check_response = client.get(
+        f"/tasks/{task_id}", headers=user1_headers
+    )
+    assert check_response.status_code == 200
+    assert check_response.get_json()["task"]["title"] == "Private task"
