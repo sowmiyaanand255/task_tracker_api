@@ -1,47 +1,123 @@
 # Task Tracker API
 
-A RESTful Task Tracker API built using Python and Flask. It allows users to register, log in, and manage their personal tasks securely.
+A RESTful Task Tracker API built using Python, Flask, and SQLite. It allows users to register, log in, and securely manage their personal tasks using JWT authentication.
 
 ## Features
 
 - User registration and login
 - JWT-based authentication
-- Create a task
-- View all tasks
-- View a single task
-- Update a task
-- Delete a task
+- Password hashing
+- Create, view, update, and delete tasks
 - Filter tasks by status and priority
 - Pagination
+- User-specific task access
+- Input validation
 - Swagger UI API documentation
 - Automated tests using pytest
 
 ## Technologies Used
 
-- Python
+- Python 3.10+
 - Flask
 - SQLite
 - JWT Authentication
 - Swagger UI
 - Pytest
 
+## Project Structure
+
+```text
+task_tracker_api/
+│
+├── app/
+│   ├── __init__.py
+│   ├── auth.py
+│   ├── database.py
+│   │
+│   ├── routes/
+│   │   ├── __init__.py
+│   │   ├── auth_routes.py
+│   │   └── task_routes.py
+│   │
+│   └── static/
+│       └── swagger.json
+│
+├── tests/
+│   ├── test_auth.py
+│   └── test_tasks.py
+│
+├── .gitignore
+├── requirements.txt
+├── run.py
+├── README.md
+└── task_tracker.db (generated locally)
+```
+
 ## Installation and Setup
 
-1. Clone the repository.
-2. Create and activate a virtual environment.
-3. Install dependencies:
+1. Clone the repository:
+
+```bash
+git clone https://github.com/sowmiyaanand255/task_tracker_api.git
+```
+
+2. Navigate to the project directory:
+
+```bash
+cd task_tracker_api
+```
+
+3. Create a virtual environment:
+
+```bash
+python -m venv venv
+```
+
+4. Activate the virtual environment:
+
+Windows:
+
+```bash
+venv\Scripts\activate
+```
+
+5. Install dependencies:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-4. Start the Flask application:
+6. Configure a secret key using an environment variable before starting the application.
+
+Windows PowerShell:
+
+```powershell
+$env:SECRET_KEY="your-random-secret-key"
+```
+
+## Running the Application
+
+Start the Flask application:
 
 ```bash
 python run.py
 ```
 
-The application will run at `http://127.0.0.1:5000`.
+The API will be available at:
+
+```text
+http://127.0.0.1:5000
+```
+
+## Swagger API Documentation
+
+Open the following URL in your browser:
+
+```text
+http://127.0.0.1:5000/swagger
+```
+
+Swagger UI allows you to explore and test the API endpoints.
 
 ## API Endpoints
 
@@ -49,10 +125,10 @@ The application will run at `http://127.0.0.1:5000`.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/auth/register` | Register a user |
+| POST | `/auth/register` | Register a new user |
 | POST | `/auth/login` | Log in a user |
 
-### Tasks
+### Task Management
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -62,37 +138,76 @@ The application will run at `http://127.0.0.1:5000`.
 | PATCH | `/tasks/{task_id}` | Update a task |
 | DELETE | `/tasks/{task_id}` | Delete a task |
 
-Task endpoints require a valid JWT access token.
+All task endpoints require a valid JWT access token.
 
-### Filtering and Pagination
+## Sample API Requests
 
-The GET `/tasks` endpoint supports:
+### 1. Register a User
 
-- `status`: Filter tasks by status.
-- `priority`: Filter tasks by priority.
-- `page`: Select the page number.
-- `limit`: Set the number of tasks per page.
-
-Example:
-
-```text
-/tasks?status=pending&priority=high&page=1&limit=10
+```bash
+curl -X POST http://127.0.0.1:5000/auth/register \
+-H "Content-Type: application/json" \
+-d '{"name":"John","email":"john@example.com","password":"python123"}'
 ```
 
-## Swagger Documentation
+### 2. Login
 
-Open the following URL after starting the Flask application:
+```bash
+curl -X POST http://127.0.0.1:5000/auth/login \
+-H "Content-Type: application/json" \
+-d '{"email":"john@example.com","password":"python123"}'
+```
 
-`http://127.0.0.1:5000/swagger`
+Copy the access token returned by the login endpoint.
+
+### 3. Create a Task
+
+Replace `YOUR_ACCESS_TOKEN` with your actual login token.
+
+```bash
+curl -X POST http://127.0.0.1:5000/tasks \
+-H "Content-Type: application/json" \
+-H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+-d '{"title":"Complete backend assignment","description":"Finish Task Tracker API","status":"pending","priority":"high"}'
+```
+
+### 4. Get All Tasks
+
+```bash
+curl -X GET "http://127.0.0.1:5000/tasks?page=1&limit=10" \
+-H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+```
+
+### 5. Update a Task
+
+```bash
+curl -X PATCH http://127.0.0.1:5000/tasks/1 \
+-H "Content-Type: application/json" \
+-H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+-d '{"title":"Updated task","status":"in_progress"}'
+```
+
+### 6. Delete a Task
+
+```bash
+curl -X DELETE http://127.0.0.1:5000/tasks/1 \
+-H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+```
 
 ## Running Tests
 
-Run the following command in the terminal:
+Run all automated tests from the project root:
 
 ```bash
 pytest
 ```
 
-## Security Note
+The tests use an isolated temporary SQLite database.
 
-Use a strong, randomly generated secret key for production. Do not commit real secret keys or access tokens to the repository.
+## Security
+
+- Passwords are stored as hashes.
+- Task endpoints require JWT authentication.
+- Users can access only their own tasks.
+- Secret keys and database files should not be committed to GitHub.
+- Use a strong, randomly generated secret key in production.
